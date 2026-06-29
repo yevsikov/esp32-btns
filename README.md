@@ -5,7 +5,35 @@ This is a small educational project for the [Embedded Development course](https:
 ## Task
 Use an external pull-down button and the BOOT button to switch between fast and slow LED blinking modes.
 
-![ESP32 Blink Circuit](./scheme.png)
+
+## Scheme
+```
+                        +----------------------+
+                        |        ESP32-S3      |
+                        |                      |
+ GPIO5 -----------------|                      |
+ GPIO7 -----------------|                      |
+ GPIO8 -----------------|                      |
+ GPIO0 (BOOT) ----------|                      |
+                        +----------------------+
+
+GPIO5 ───[220Ω]───|>|────────────── GND
+                  LED1
+
+GPIO7 ───[220Ω]───|>|────────────── GND
+                  LED2
+
+
+                 +3.3V
+                   │
+                [BUTTON]
+                   │
+GPIO8 ─────────────┼───────────────
+                   │
+                [10kΩ]
+                   │
+                  GND
+```
 
 ## Result
 
