@@ -9,15 +9,83 @@ constexpr unsigned long DEBOUNCE_DELAY_MS = 50;
 constexpr unsigned long FAST_BLINK_DELAY_MS = 200;
 constexpr unsigned long SLOW_BLINK_DELAY_MS = 800;
 
-enum class BlinkMode {
-  Fast,
-  Slow,
-};
+unsigned long currentBlinkDelayMs = SLOW_BLINK_DELAY_MS;
+bool previousExternalButtonState = HIGH;
+bool previousBootButtonState = HIGH;
+
+bool isExternalPressed() {
+  return digitalRead(EXTERNAL_BUTTON_PIN) == HIGH;
+}
+
+bool isBootPressed() {
+  return digitalRead(BOOT_BUTTON_PIN) == LOW;
+}
+
+void setBlinkDelay(unsigned long blinkDelayMs, const char* message) {
+  currentBlinkDelayMs = blinkDelayMs;
+  Serial.println(message);
+}
+
+bool debounceExternalPress() {
+  delay(DEBOUNCE_DELAY_MS);
+  return isExternalPressed();
+}
+
+bool debounceBootPress() {
+  delay(DEBOUNCE_DELAY_MS);
+  return isBootPressed();
+}
+
+void pollButtons() {
+  bool externalButtonState = digitalRead(EXTERNAL_BUTTON_PIN);
+  if (previousExternalButtonState == LOW && externalButtonState == HIGH && debounceExternalPress()) {
+    setBlinkDelay(FAST_BLINK_DELAY_MS, "Mode: fast blink");
+  }
+  previousExternalButtonState = externalButtonState;
+
+  bool bootButtonState = digitalRead(BOOT_BUTTON_PIN);
+  if (previousBootButtonState == HIGH && bootButtonState == LOW && debounceBootPress()) {
+    setBlinkDelay(SLOW_BLINK_DELAY_MS, "Mode: slow blink");
+  }
+  previousBootButtonState = bootButtonState;
+}
+
+void blinkDelay(unsigned long durationMs) {
+  const unsigned long stepMs = 10;
+  unsigned long elapsedMs = 0;
+
+  while (elapsedMs < durationMs) {
+    pollButtons();
+    delay(stepMs);
+    elapsedMs += stepMs;
+  }
+}
 
 void setup() {
+  pinMode(LED1_PIN, OUTPUT);
+  pinMode(LED2_PIN, OUTPUT);
+  pinMode(EXTERNAL_BUTTON_PIN, INPUT);
+  pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
 
+  Serial.begin(115200);
+  delay(200);
+  Serial.println("Start: slow blink mode");
+
+  previousExternalButtonState = digitalRead(EXTERNAL_BUTTON_PIN);
+  previousBootButtonState = digitalRead(BOOT_BUTTON_PIN);
+
+  digitalWrite(LED1_PIN, LOW);
+  digitalWrite(LED2_PIN, LOW);
 }
 
 void loop() {
+  pollButtons();
 
+  digitalWrite(LED1_PIN, HIGH);
+  digitalWrite(LED2_PIN, HIGH);
+  blinkDelay(currentBlinkDelayMs);
+
+  digitalWrite(LED1_PIN, LOW);
+  digitalWrite(LED2_PIN, LOW);
+  blinkDelay(currentBlinkDelayMs);
 }
