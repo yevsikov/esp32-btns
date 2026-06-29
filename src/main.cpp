@@ -9,7 +9,12 @@ constexpr unsigned long DEBOUNCE_DELAY_MS = 50;
 constexpr unsigned long FAST_BLINK_DELAY_MS = 200;
 constexpr unsigned long SLOW_BLINK_DELAY_MS = 800;
 
-unsigned long currentBlinkDelayMs = SLOW_BLINK_DELAY_MS;
+enum class BlinkMode {
+  Fast,
+  Slow,
+};
+
+BlinkMode currentMode = BlinkMode::Slow;
 bool previousExternalButtonState = HIGH;
 bool previousBootButtonState = HIGH;
 
@@ -21,9 +26,13 @@ bool isBootPressed() {
   return digitalRead(BOOT_BUTTON_PIN) == LOW;
 }
 
-void setBlinkDelay(unsigned long blinkDelayMs, const char* message) {
-  currentBlinkDelayMs = blinkDelayMs;
+void setMode(BlinkMode mode, const char* message) {
+  currentMode = mode;
   Serial.println(message);
+}
+
+unsigned long currentBlinkDelay() {
+  return currentMode == BlinkMode::Fast ? FAST_BLINK_DELAY_MS : SLOW_BLINK_DELAY_MS;
 }
 
 bool debounceExternalPress() {
@@ -39,13 +48,13 @@ bool debounceBootPress() {
 void pollButtons() {
   bool externalButtonState = digitalRead(EXTERNAL_BUTTON_PIN);
   if (previousExternalButtonState == LOW && externalButtonState == HIGH && debounceExternalPress()) {
-    setBlinkDelay(FAST_BLINK_DELAY_MS, "Mode: fast blink");
+    setMode(BlinkMode::Fast, "Mode: fast blink");
   }
   previousExternalButtonState = externalButtonState;
 
   bool bootButtonState = digitalRead(BOOT_BUTTON_PIN);
   if (previousBootButtonState == HIGH && bootButtonState == LOW && debounceBootPress()) {
-    setBlinkDelay(SLOW_BLINK_DELAY_MS, "Mode: slow blink");
+    setMode(BlinkMode::Slow, "Mode: slow blink");
   }
   previousBootButtonState = bootButtonState;
 }
@@ -83,9 +92,9 @@ void loop() {
 
   digitalWrite(LED1_PIN, HIGH);
   digitalWrite(LED2_PIN, HIGH);
-  blinkDelay(currentBlinkDelayMs);
+  blinkDelay(currentBlinkDelay());
 
   digitalWrite(LED1_PIN, LOW);
   digitalWrite(LED2_PIN, LOW);
-  blinkDelay(currentBlinkDelayMs);
+  blinkDelay(currentBlinkDelay());
 }
